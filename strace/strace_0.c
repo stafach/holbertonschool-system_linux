@@ -10,7 +10,7 @@
 int run_child(char **argv, char **envp)
 {
 	ptrace(PTRACE_TRACEME, 0, NULL, NULL);
-	raise(SIGSTOP);
+	kill(getpid(), SIGSTOP);
 	execve(argv[0], argv, envp);
 	perror("execve");
 	return (EXIT_FAILURE);
