@@ -1,5 +1,5 @@
 #include "strace.h"
-#include "syscalls.h"
+#include "syscall.h"
 
 /**
  * run_child - code executed by the tracee
