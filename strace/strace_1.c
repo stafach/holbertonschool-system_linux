@@ -1,5 +1,5 @@
 #include "strace.h"
-#include "syscall.h"
+#include "syscalls.h"
 
 /**
  * run_child - code executed by the tracee
@@ -41,20 +41,22 @@ int wait_syscall(pid_t child)
 }
 
 /**
- * print_syscall - prints the name of a syscall followed by a new line
+ * print_syscall - prints the name of a syscall, without a new line
  * @nr: syscall number
  *
  * Description: the table is indexed by syscall number. If the number is
- * not in the table, the number itself is printed
+ * not in the table, the number itself is printed. The new line is printed
+ * by the caller once the syscall has returned, so that the output of the
+ * tracee comes right after the name
  */
 void print_syscall(unsigned long nr)
 {
 	size_t max = sizeof(syscalls_64_g) / sizeof(syscalls_64_g[0]);
 
 	if (nr < max)
-		printf("%s\n", syscalls_64_g[nr].name);
+		printf("%s", syscalls_64_g[nr].name);
 	else
-		printf("%lu\n", nr);
+		printf("%lu", nr);
 	fflush(stdout);
 }
 
@@ -66,7 +68,7 @@ void print_syscall(unsigned long nr)
  */
 int trace_child(pid_t child)
 {
-	int status;
+	int status, gone;
 	struct user_regs_struct regs;
 
 	if (waitpid(child, &status, 0) == -1)
@@ -81,7 +83,10 @@ int trace_child(pid_t child)
 		if (ptrace(PTRACE_GETREGS, child, NULL, &regs) == -1)
 			return (EXIT_FAILURE);
 		print_syscall((unsigned long)regs.orig_rax);
-		if (wait_syscall(child))
+		gone = wait_syscall(child);
+		printf("\n");
+		fflush(stdout);
+		if (gone)
 			break;
 	}
 	return (EXIT_SUCCESS);
